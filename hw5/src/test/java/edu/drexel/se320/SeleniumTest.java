@@ -1,24 +1,27 @@
 // Based on the example code at https://www.selenium.dev/documentation/
 package edu.drexel.se320;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.firefox.FirefoxDriver;
-import org.openqa.selenium.firefox.FirefoxOptions;
-import org.openqa.selenium.support.ui.ExpectedCondition;
-import org.openqa.selenium.support.ui.WebDriverWait;
-
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.Test;
 
 public class SeleniumTest {
 
     // UPDATE THIS PATH
-    protected final String uiPath = "file:///Users/csg63/teaching/se320/assignments/hw5/web/index.html";
+    protected final String uiPath = "file:///C:/Users/joelj/Github/se320/hw5/web/index.html";
 
     @Test
     public void testOneItem() {
+        System.setProperty(
+            "webdriver.gecko.driver",
+            "C:\\Program Files\\Java\\geckodriver.exe"
+        );
         WebDriver driver = new FirefoxDriver();
         try {
             driver.get(uiPath);
@@ -51,5 +54,77 @@ public class SeleniumTest {
             driver.quit();
         }
     }
+
+    // Able to reveal the controls
+    @Test
+    public void revealControls() {
+        System.setProperty(
+            "webdriver.gecko.driver",
+            "C:\\Program Files\\Java\\geckodriver.exe"
+        );
+        WebDriver driver = new FirefoxDriver();
+        try {
+            driver.get(uiPath);
+
+            WebElement plus = driver.findElement(By.id("controls1plus"));
+            WebElement minus = driver.findElement(By.id("controls1minus"));
+            WebElement controls = driver.findElement(By.id("controls1"));
+            
+            assertTrue(plus.isDisplayed());
+            assertFalse(minus.isDisplayed());
+            assertFalse(controls.isDisplayed());
+
+            plus.click();
+
+            assertFalse(plus.isDisplayed());
+            assertTrue(minus.isDisplayed());
+            assertTrue(controls.isDisplayed());
+
+        } finally {
+            driver.quit();
+        }
+    }
+
+    @Test
+    public void hideControls() {}
+
+    // Able to reveal the controls
+    @Test
+    public void testAddItems() {
+        System.setProperty(
+            "webdriver.gecko.driver",
+            "C:\\Program Files\\Java\\geckodriver.exe"
+        );
+        WebDriver driver = new FirefoxDriver();
+        try {
+            driver.get(uiPath);
+
+            WebElement plus = driver.findElement(By.id("controls1plus"));
+            WebElement controls = driver.findElement(By.id("controls1"));
+
+            plus.click();
+
+            String[] items = {"Item 1", "Item 2", "Item 3"};
+            WebElement input = driver.findElement(By.id("itemtoadd"));
+            WebElement addButton = driver.findElement(By.id("addbutton"));
+
+            for (String item : items) {
+                input.clear();
+                input.sendKeys(item);
+                addButton.click();
+            }
+
+            WebElement list = driver.findElement(By.id("thelist"));
+            List<WebElement> listItems = list.findElements(By.tagName("li"));
+
+            for (int i = 0; i < items.length; i++) {
+                assertTrue(listItems.get(i).getText().startsWith(items[i]), "Checking correct text for added element");
+            }
+
+        } finally {
+            driver.quit();
+        }
+    }
+
 
 }
