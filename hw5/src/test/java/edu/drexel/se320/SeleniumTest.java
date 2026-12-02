@@ -3,6 +3,7 @@ package edu.drexel.se320;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -57,7 +58,7 @@ public class SeleniumTest {
 
     // Able to reveal the controls
     @Test
-    public void revealControls() {
+    public void testRevealControls() {
         System.setProperty(
             "webdriver.gecko.driver",
             "C:\\Program Files\\Java\\geckodriver.exe"
@@ -86,9 +87,9 @@ public class SeleniumTest {
     }
 
     @Test
-    public void hideControls() {}
+    public void testHideControls() {}
 
-    // Able to reveal the controls
+    // Items are added in the correct order
     @Test
     public void testAddItems() {
         System.setProperty(
@@ -126,5 +127,104 @@ public class SeleniumTest {
         }
     }
 
+// Items are removed correctly
+    @Test
+    public void testRemoveItems() {
+        System.setProperty(
+            "webdriver.gecko.driver",
+            "C:\\Program Files\\Java\\geckodriver.exe"
+        );
+        WebDriver driver = new FirefoxDriver();
+        try {
+            driver.get(uiPath);
+
+            WebElement plus = driver.findElement(By.id("controls1plus"));
+
+            plus.click();
+
+            String[] items = {"Item 1", "Item 2", "Item 3"};
+            WebElement input = driver.findElement(By.id("itemtoadd"));
+            WebElement addButton = driver.findElement(By.id("addbutton"));
+
+            for (String item : items) {
+                input.clear();
+                input.sendKeys(item);
+                addButton.click();
+            }
+
+            WebElement list = driver.findElement(By.id("thelist"));
+            List<WebElement> listItems = list.findElements(By.tagName("li"));
+
+            // Remove second item
+            WebElement removeButton = listItems.get(1).findElement(By.tagName("button"));
+            removeButton.click();
+
+            listItems = list.findElements(By.tagName("li"));
+
+            // Check only two items
+            assertEquals(2, listItems.size(), "Checking correct number of items after removal");
+
+            // Check for correct order of remaining items
+            int i = 0;
+            for (WebElement item : listItems) {
+                if (i==1) continue;
+                assertTrue(item.getText().startsWith(items[i]), "Checking correct text for remaining items");
+                i++;
+            }
+
+            // Check that the second item is no longer present
+            assertFalse(listItems.stream().anyMatch(item -> item.getText().startsWith("Item 2")), "Checking that the second item is removed");
+
+        } finally {
+            driver.quit();
+        }
+    }
+
+    @Test
+    public void testLimit() {
+        System.setProperty(
+            "webdriver.gecko.driver",
+            "C:\\Program Files\\Java\\geckodriver.exe"
+        );
+        WebDriver driver = new FirefoxDriver();
+        try {
+            driver.get(uiPath);
+
+            WebElement plus = driver.findElement(By.id("controls1plus"));
+
+            plus.click();
+
+            String[] items = {"Item 1", "Item 2", "Item 3"};
+            WebElement input = driver.findElement(By.id("itemtoadd"));
+            WebElement addButton = driver.findElement(By.id("addbutton"));
+
+            // Ensure the add button is initially enabled
+            assertTrue(addButton.isDisplayed(), "Checking that the add button is enabled");
+
+            // Add items to the list
+            for (String item : items) {
+                input.clear();
+                input.sendKeys(item);
+                addButton.click();
+            }
+
+            // Ensure the add button is disabled after adding three items
+            assertFalse(addButton.isDisplayed(), "Checking that the add button is disabled");
+
+            WebElement list = driver.findElement(By.id("thelist"));
+            List<WebElement> listItems = list.findElements(By.tagName("li"));
+
+            // Remove item
+            WebElement removeButton = listItems.get(0).findElement(By.tagName("button"));
+            removeButton.click();
+            listItems.remove(0);
+
+             // Ensure the add button is enabled again
+            assertTrue(addButton.isDisplayed(), "Checking that the add button is enabled");
+
+        } finally {
+            driver.quit();
+        }
+    }
 
 }
