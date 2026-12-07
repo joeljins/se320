@@ -1,6 +1,7 @@
 // Based on the example code at https://www.selenium.dev/documentation/
 package edu.drexel.se320;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -56,7 +57,7 @@ public class SeleniumTest {
         }
     }
 
-    // Able to reveal the controls
+// Able to reveal the controls
     @Test
     public void testRevealControls() {
         System.setProperty(
@@ -86,10 +87,36 @@ public class SeleniumTest {
         }
     }
 
+// Able to hide the controls
     @Test
-    public void testHideControls() {}
+    public void testHideControls() {
+        System.setProperty(
+            "webdriver.gecko.driver",
+            "C:\\Program Files\\Java\\geckodriver.exe"
+        );
+        WebDriver driver = new FirefoxDriver();
+ 
+        try{
+            driver.get(uiPath);
 
-    // Items are added in the correct order
+            WebElement plus = driver.findElement(By.id("controls1plus"));
+            WebElement minus = driver.findElement(By.id("controls1minus"));
+            WebElement controls = driver.findElement(By.id("controls1"));
+
+            plus.click();
+            assertTrue(controls.isDisplayed());
+
+            minus.click();
+            assertFalse(controls.isDisplayed());
+            assertTrue(plus.isDisplayed());
+            assertFalse(minus.isDisplayed());
+
+        } finally {
+            driver.quit();
+        }
+    }
+
+ // Items are added in the correct order
     @Test
     public void testAddItems() {
         System.setProperty(
@@ -118,6 +145,8 @@ public class SeleniumTest {
             WebElement list = driver.findElement(By.id("thelist"));
             List<WebElement> listItems = list.findElements(By.tagName("li"));
 
+            assertEquals(3, listItems.size());
+
             for (int i = 0; i < items.length; i++) {
                 assertTrue(listItems.get(i).getText().startsWith(items[i]), "Checking correct text for added element");
             }
@@ -129,7 +158,7 @@ public class SeleniumTest {
 
 // Items are removed correctly
     @Test
-    public void testRemoveItems() {
+    public void testRemoveSecondItem() {
         System.setProperty(
             "webdriver.gecko.driver",
             "C:\\Program Files\\Java\\geckodriver.exe"
@@ -142,7 +171,7 @@ public class SeleniumTest {
 
             plus.click();
 
-            String[] items = {"Item 1", "Item 2", "Item 3"};
+            List<String> items = new ArrayList<>(List.of("Item 1", "Item 2", "Item 3"));
             WebElement input = driver.findElement(By.id("itemtoadd"));
             WebElement addButton = driver.findElement(By.id("addbutton"));
 
@@ -166,20 +195,57 @@ public class SeleniumTest {
 
             // Check for correct order of remaining items
             int i = 0;
+            items.remove(1);
             for (WebElement item : listItems) {
-                if (i==1) continue;
-                assertTrue(item.getText().startsWith(items[i]), "Checking correct text for remaining items");
+                assertTrue(item.getText().startsWith(items.get(i)));
                 i++;
             }
 
             // Check that the second item is no longer present
-            assertFalse(listItems.stream().anyMatch(item -> item.getText().startsWith("Item 2")), "Checking that the second item is removed");
+            assertFalse(listItems.stream().anyMatch(item -> item.getText().startsWith("Item 2")));
 
         } finally {
             driver.quit();
         }
     }
 
+// First item is removed correctly
+@Test
+public void testRemoveFirstItem() {
+    System.setProperty(
+        "webdriver.gecko.driver",
+        "C:\\Program Files\\Java\\geckodriver.exe"
+    );
+    WebDriver driver = new FirefoxDriver();
+    try {
+        driver.get(uiPath);
+
+        driver.findElement(By.id("controls1plus")).click();
+        WebElement input = driver.findElement(By.id("itemtoadd"));
+        WebElement addButton = driver.findElement(By.id("addbutton"));
+
+        for (String item : new String[] {"Item 1", "Item 2", "Item 3"}) {
+            input.clear();
+            input.sendKeys(item);
+            addButton.click();
+        }
+
+        WebElement list = driver.findElement(By.id("thelist"));
+        List<WebElement> listItems = list.findElements(By.tagName("li"));
+
+        // Delete the first item
+        listItems.get(0).findElement(By.tagName("button")).click();
+
+        listItems = list.findElements(By.tagName("li"));
+        assertEquals(2, listItems.size(), "Two items remain");
+        assertTrue(listItems.get(0).getText().startsWith("Item 2"));
+        assertTrue(listItems.get(1).getText().startsWith("Item 3"));
+    } finally {
+        driver.quit();
+    }
+}
+
+// Test that the limit of items is enforced
     @Test
     public void testLimit() {
         System.setProperty(
@@ -199,7 +265,7 @@ public class SeleniumTest {
             WebElement addButton = driver.findElement(By.id("addbutton"));
 
             // Ensure the add button is initially enabled
-            assertTrue(addButton.isDisplayed(), "Checking that the add button is enabled");
+            assertTrue(addButton.isDisplayed());
 
             // Add items to the list
             for (String item : items) {
@@ -208,19 +274,33 @@ public class SeleniumTest {
                 addButton.click();
             }
 
-            // Ensure the add button is disabled after adding three items
-            assertFalse(addButton.isDisplayed(), "Checking that the add button is disabled");
-
             WebElement list = driver.findElement(By.id("thelist"));
-            List<WebElement> listItems = list.findElements(By.tagName("li"));
+            List<WebElement> listItems = list.findElements(By.tagName("li"));            
+            
+            // Make sure limit is reached
+            assertEquals(3, listItems.size());
+
+            // Ensure the add button is disabled after adding three items
+            assertFalse(addButton.isDisplayed());
 
             // Remove item
             WebElement removeButton = listItems.get(0).findElement(By.tagName("button"));
             removeButton.click();
-            listItems.remove(0);
 
              // Ensure the add button is enabled again
-            assertTrue(addButton.isDisplayed(), "Checking that the add button is enabled");
+            assertTrue(addButton.isDisplayed());
+
+            // Add button works again
+            input.clear();
+            input.sendKeys("Item 4");
+            addButton.click();
+
+            listItems = list.findElements(By.tagName("li"));
+            assertEquals(3, listItems.size());
+            assertTrue(listItems.get(2).getText().startsWith("Item 4"));
+            
+            // Add button is hid again
+            assertFalse(addButton.isDisplayed());
 
         } finally {
             driver.quit();
